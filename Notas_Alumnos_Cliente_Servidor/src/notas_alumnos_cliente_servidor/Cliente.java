@@ -50,9 +50,16 @@ public class Cliente {
         mostrarTexto("[Respuesta del Servidor] => " + bufferDeEntrada.readUTF());
     }
 
-    private String preguntar(String texto) {
+    // Lee del teclado. Si se escribe salir(), termina el programa
+    private String preguntar(String texto) throws IOException {
         System.out.print(texto);
-        return teclado.nextLine().trim();
+        String respuesta = teclado.nextLine().trim();
+        if (respuesta.equalsIgnoreCase(COMANDO_TERMINACION)) {
+            enviar(COMANDO_TERMINACION);
+            cerrarConexion();
+            System.exit(0);
+        }
+        return respuesta;
     }
 
     private boolean nombreValido(String nombre) {
@@ -71,7 +78,7 @@ public class Cliente {
                 mostrarTexto("2. Ver todas las notas");
                 mostrarTexto("3. Ver la nota de un alumno");
                 mostrarTexto("4. Ver la media de los alumnos");
-                mostrarTexto("5. Salir");
+                mostrarTexto("Escribe salir() para terminar");
 
                 switch (preguntar("Opción: ")) {
                     case "1": {
@@ -96,9 +103,6 @@ public class Cliente {
                     case "4":
                         pedir("MEDIA");
                         break;
-                    case "5":
-                        enviar(COMANDO_TERMINACION);
-                        return;
                     default:
                         mostrarTexto("Opción no válida");
                 }
