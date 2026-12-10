@@ -1,0 +1,3 @@
+Elena;10.0
+Marcos;5.0
+Mariano;3.0

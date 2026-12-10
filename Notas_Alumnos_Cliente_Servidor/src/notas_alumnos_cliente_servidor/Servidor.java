@@ -2,6 +2,8 @@ package notas_alumnos_cliente_servidor;
 
 import java.net.*;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import java.util.*;
 
 public class Servidor {
@@ -12,8 +14,8 @@ public class Servidor {
     private DataOutputStream bufferDeSalida = null;
     final String COMANDO_TERMINACION = "salir()";
 
-    // Nombre del alumno -> sus notas (no distingue mayúsculas de minúsculas)
     private final Map<String, List<Double>> alumnos = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Path fichero = Paths.get("notas.txt");
 
     public void levantarConexion(int puerto) {
         try {
@@ -78,9 +80,53 @@ public class Servidor {
                 return "La nota debe estar entre 0 y 10";
             }
             alumnos.computeIfAbsent(nombre.trim(), k -> new ArrayList<>()).add(nota);
+            if (!guardarNotas()) {
+                return "Nota añadida, pero no se pudo guardar en el fichero";
+            }
             return "Nota " + nota + " añadida a " + nombre.trim();
         } catch (NumberFormatException e) {
             return "La nota no es un número válido";
+        }
+    }
+
+    // Lee notas.txt al arrancar. Cada línea: nombre;nota1;nota2;...
+    private void cargarNotas() {
+        if (!Files.exists(fichero)) return; // primera ejecución
+
+        try {
+            for (String linea : Files.readAllLines(fichero, StandardCharsets.UTF_8)) {
+                String[] partes = linea.split(";");
+                if (partes.length < 2) continue;
+
+                List<Double> notas = new ArrayList<>();
+                for (int i = 1; i < partes.length; i++) {
+                    notas.add(Double.parseDouble(partes[i]));
+                }
+                alumnos.put(partes[0], notas);
+            }
+        } catch (IOException | NumberFormatException e) {
+            mostrarTexto("Error al leer notas.txt: " + e.getMessage() + "\n");
+            System.exit(1); // así no se sobrescribe un fichero que no se ha leído bien
+        }
+    }
+
+    // Reescribe notas.txt con todos los alumnos
+    private boolean guardarNotas() {
+        List<String> lineas = new ArrayList<>();
+        for (Map.Entry<String, List<Double>> alumno : alumnos.entrySet()) {
+            StringBuilder linea = new StringBuilder(alumno.getKey());
+            for (double nota : alumno.getValue()) {
+                linea.append(';').append(nota);
+            }
+            lineas.add(linea.toString());
+        }
+
+        try {
+            Files.write(fichero, lineas, StandardCharsets.UTF_8);
+            return true;
+        } catch (IOException e) {
+            mostrarTexto("Error al guardar notas.txt: " + e.getMessage() + "\n");
+            return false;
         }
     }
 
@@ -172,6 +218,7 @@ public class Servidor {
         mostrarTexto("Ingresa el puerto [5050 por defecto]: ");
         String puerto = sc.nextLine();
         if (puerto.length() <= 0) puerto = "5050";
+        s.cargarNotas();
         s.ejecutarConexion(Integer.parseInt(puerto));
     }
 }
