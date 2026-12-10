@@ -61,7 +61,7 @@ public class Servidor {
         String[] partes = mensaje.split(";");
         switch (partes[0]) {
             case "ADD":
-                return partes.length == 3 ? anadirNota(partes[1], partes[2]) : "Datos incompletos";
+                return partes.length == 3 ? anadirNota(partes[1], partes[2]) : "Datos incompletos"; //Si se cumple el primero bien, sino si se cumple el segundo bien, sino se tiene que cumplir el tercero
             case "LISTA":
                 return listarNotas();
             case "ALUMNO":
